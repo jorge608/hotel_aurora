@@ -19,6 +19,21 @@ const pool = mysql.createPool({
   queueLimit: 0,
 })
 
+async function waitForMySQL(retries = 30, delay = 2000) {
+  for (let i = 0; i < retries; i++) {
+    try {
+      await pool.query('SELECT 1')
+      console.log('✅ Conectado a MySQL correctamente')
+      return
+    } catch (err) {
+      console.log(`⏳ MySQL no está listo (${i + 1}/${retries}): ${err.code || err.message}`)
+      await new Promise((r) => setTimeout(r, delay))
+    }
+  }
+  console.error('❌ No se pudo conectar a MySQL después de varios intentos')
+  process.exit(1)
+}
+
 const wrap = (fn) => (req, res) =>
   fn(req, res).catch((err) => {
     console.error(err)
@@ -33,6 +48,12 @@ app.get('/api/health', wrap(async (_req, res) => {
 app.get('/api/habitaciones', wrap(async (_req, res) => {
   const [rows] = await pool.query('SELECT * FROM habitaciones ORDER BY id')
   res.json(rows)
+}))
+
+app.get('/api/habitaciones/:id', wrap(async (req, res) => {
+  const [rows] = await pool.query('SELECT * FROM habitaciones WHERE id = ?', [req.params.id])
+  if (rows.length === 0) return res.status(404).json({ error: 'No encontrada' })
+  res.json(rows[0])
 }))
 
 app.get('/api/reservas', wrap(async (_req, res) => {
@@ -66,7 +87,14 @@ app.post('/api/reservas', wrap(async (req, res) => {
   res.status(201).json({ id: result.insertId })
 }))
 
-const PORT = Number(process.env.PORT || 3001)
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`Hotel Aurora API escuchando en 0.0.0.0:${PORT}`)
+app.delete('/api/reservas/:id', wrap(async (req, res) => {
+  await pool.query('DELETE FROM reservas WHERE id = ?', [req.params.id])
+  res.status(204).end()
+}))
+
+waitForMySQL().then(() => {
+  const PORT = Number(process.env.PORT || 3001)
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`Hotel Aurora API escuchando en 0.0.0.0:${PORT}`)
+  })
 })

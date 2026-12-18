@@ -29,8 +29,8 @@ services:
       PORT: 3001
       DB_HOST: db
       DB_PORT: 3306
-      DB_USER: ${DB_USER:-root}
-      DB_PASSWORD: ${DB_PASSWORD:-}
+      DB_USER: root
+      DB_PASSWORD: ""
       DB_NAME: ${DB_NAME:-hotel_aurora}
       CORS_ORIGIN: http://localhost:${WEB_PORT:-8080}
     ports:
@@ -44,10 +44,11 @@ services:
     image: mysql:8.0
     container_name: hotel-aurora-db-${APP_ENV:-prod}
     restart: unless-stopped
+    command: --default-authentication-plugin=mysql_native_password
     environment:
-      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-}
-      MYSQL_DATABASE: ${DB_NAME:-hotel_aurora}
       MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+      MYSQL_ROOT_HOST: "%"
+      MYSQL_DATABASE: ${DB_NAME:-hotel_aurora}
     ports:
       - "3308:3306"
     volumes:

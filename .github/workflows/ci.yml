@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+    tags: ['v*']
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Pruebas unitarias
+        run: npm test
+      - name: Compilación
+        run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+
+  docker:
+    needs: build-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Construir imagen
+        run: docker build --build-arg VITE_APP_VERSION=${{ github.ref_name }} -t hotel-aurora:ci .
+      - name: Levantar contenedor y verificar salud
+        run: |
+          docker run -d --name aurora -p 8080:80 hotel-aurora:ci
+          for i in $(seq 1 10); do curl -fs http://localhost:8080/healthz && break || sleep 2; done
+          curl -fs http://localhost:8080/ | grep -q "Hotel Aurora"
+      - name: Logs del contenedor
+        if: always()
+        run: docker logs aurora

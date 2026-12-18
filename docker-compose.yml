@@ -1,0 +1,32 @@
+services:
+  web:
+    build:
+      context: .
+      args:
+        VITE_APP_VERSION: ${APP_VERSION:-dev}
+        VITE_HOTEL_PHONE: ${HOTEL_PHONE:-+51 984 000 000}
+    image: hotel-aurora:${APP_VERSION:-dev}
+    container_name: hotel-aurora-${APP_ENV:-prod}
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/healthz"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+
+  # Entorno de desarrollo con recarga en caliente: docker compose --profile dev up dev
+  dev:
+    profiles: ["dev"]
+    image: node:24-alpine
+    working_dir: /app
+    command: sh -c "npm ci && npm run dev -- --host 0.0.0.0"
+    volumes:
+      - .:/app
+      - node_modules:/app/node_modules
+    ports:
+      - "5173:5173"
+
+volumes:
+  node_modules:

@@ -1,9 +1,5 @@
 CREATE DATABASE IF NOT EXISTS hotel_aurora
-CHARACTER SET utf8mb4
-COLLATE utf8mb4_unicode_ci;
-
 USE hotel_aurora;
-
 -- Tabla: habitaciones
 CREATE TABLE IF NOT EXISTS habitaciones (
     id INT AUTO_INCREMENT PRIMARY KEY,

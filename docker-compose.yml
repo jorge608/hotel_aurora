@@ -10,13 +10,55 @@ services:
     ports:
       - "${WEB_PORT:-8080}:80"
     restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_started
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1/healthz"]
       interval: 30s
       timeout: 3s
       retries: 3
 
-  # Entorno de desarrollo con recarga en caliente: docker compose --profile dev up dev
+  backend:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    image: hotel-aurora-backend:${APP_VERSION:-dev}
+    container_name: hotel-aurora-backend-${APP_ENV:-prod}
+    environment:
+      PORT: 3001
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_USER: ${DB_USER:-root}
+      DB_PASSWORD: ${DB_PASSWORD:-}
+      DB_NAME: ${DB_NAME:-hotel_aurora}
+      CORS_ORIGIN: http://localhost:${WEB_PORT:-8080}
+    ports:
+      - "3002:3001"
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: mysql:8.0
+    container_name: hotel-aurora-db-${APP_ENV:-prod}
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-}
+      MYSQL_DATABASE: ${DB_NAME:-hotel_aurora}
+      MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+    ports:
+      - "3308:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./db/hotel_aurora.sql:/docker-entrypoint-initdb.d/hotel_aurora.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
   dev:
     profiles: ["dev"]
     image: node:24-alpine
@@ -29,4 +71,5 @@ services:
       - "5173:5173"
 
 volumes:
+  db_data:
   node_modules:

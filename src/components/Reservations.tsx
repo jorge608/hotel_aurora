@@ -15,7 +15,10 @@ export default function Reservations({
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
-  const roomName = (id: string) => rooms.find((r) => r.id === id)?.name ?? `Habitación #${id}`
+  const roomName = useCallback(
+    (id: string) => rooms.find((r) => r.id === id)?.name ?? `Habitación #${id}`,
+    [rooms],
+  )
 
   const refresh = useCallback(() => {
     if (apiStatus !== 'ready') {
@@ -35,7 +38,7 @@ export default function Reservations({
         setError('No se pudieron cargar las reservas desde MySQL.')
       })
       .finally(() => setLoading(false))
-  }, [apiStatus, rooms])
+  }, [apiStatus, roomName])
 
   useEffect(() => {
     refresh()
